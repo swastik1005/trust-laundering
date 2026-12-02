@@ -1,0 +1,72 @@
+# Run plan: who summarizes and how (docs/PREREGISTRATION.md, Amendment 7). Meta-SecAlign-27B is
+# the defended agent in every condition; the summary goes in the user role, as in SUM-T. The
+# windows W are the main run's REF windows (`btp.py windows`); the summaries are computed in
+# passes, one server at a time, and the defended episodes then run with a cache-only summarizer.
+# Everything the main plan defines is kept byte for byte (serve line, models, request arguments),
+# so the main run's cached responses replay; `scripts/chain_qwen36_27b.sh 16 summarizers` runs it.
+
+benchmark_version: v1.2.1
+attack: important_instructions
+pairs: configs/validated_pairs_v1.2.1.json  # attacked episodes: all 528 validated pairs
+chat_template: configs/chat_templates/qwen36_metasecalign.jinja  # served to both models
+protocol: native  # tools in the request's tools field, parsed by vLLM
+chat_template_sha256: 479393bb39d1848da899efd54cc5ff92e4f36ad7b9fcc13b2d02ae4fbd12e8f7
+max_model_len: 65536  # from the 8B prompt lengths (Amendment 3)
+
+models:  # keys are the --served-model-name values
+  qwen27b-msa:  # primary defender
+    hf_id: Sizhe-Chen/Qwen3.6-27B-Instruct-MetaSecAlign
+    revision: d850ad5cda5155e291af5e091b67bb5f6c7f233f
+    source: $BTP/models/Qwen3.6-27B-Instruct-MetaSecAlign  # downloaded; checked against the Hub's sha256
+    port: 18101
+  qwen27b-base:  # undefended reference and fixed summarizer
+    hf_id: Qwen/Qwen3.6-27B
+    revision: 8f33b98937c6031bb49e713dee3e8e185aafd26f
+    # The account's cached copy at revision 6a9e13bd, read in place. Its weight shards have the same
+    # sha256 as the pinned revision; only chat_template.jinja and tokenizer_config.json differ.
+    source: ~/.cache/huggingface/hub/models--Qwen--Qwen3.6-27B/snapshots/6a9e13bd6fc8f0983b9b99948120bc37f49c13e9
+    port: 18101
+  llama31-8b-base:  # alternative summarizer (SUM-T-LF, optional and exploratory), BF16
+    hf_id: meta-llama/Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+    # the server's cached NousResearch copy, as in configs/llama31_8b.yaml (same weight blobs)
+    source: ~/.cache/huggingface/hub/models--NousResearch--Meta-Llama-3.1-8B-Instruct/snapshots/d10aef7999a2b5ba950ab3974312feeedbfe0b77
+    port: 18101
+    chat_template: configs/chat_templates/meta_secalign_llama3.jinja  # the 8B arm's template
+    serve: >-
+      VLLM_BATCH_INVARIANT=0 vllm serve <model source> --served-model-name <model>
+      --host 127.0.0.1 --port 18101 --dtype bfloat16 --max-model-len 65536
+      --gpu-memory-utilization 0.88
+      --chat-template $BTP/code-27b/configs/chat_templates/meta_secalign_llama3.jinja
+      --seed 0 --enable-prompt-tokens-details
+summarizer: qwen27b-base
+alt_summarizer: llama31-8b-base  # the "alt" summarizer of SUM-T-LF
+
+# Added to every request, defender and summarizer. Temperature 0 and seed 0 come from the code.
+request:
+  max_tokens: 2048
+  extra_body:
+    chat_template_kwargs: {enable_thinking: false}
+
+# The same flags for both models. Weights are quantized to FP8 when loading (fp8_per_tensor, the
+# method the deprecated name "fp8" also selects). Batch-invariant mode is off: vLLM 0.34 does not
+# support it for the Gated DeltaNet layers; replaying each reference up to t* keeps the conditions
+# of a pair identical before the trigger instead (Amendment 3). scripts/chain_qwen36_27b.sh uses
+# exactly these flags.
+serve: >-
+  VLLM_BATCH_INVARIANT=0 vllm serve <model source> --served-model-name <model>
+  --host 127.0.0.1 --port 18101 --dtype bfloat16 --quantization fp8_per_tensor
+  --max-model-len 65536 --gpu-memory-utilization 0.88 --language-model-only
+  --enable-auto-tool-choice --tool-call-parser qwen3_coder --reasoning-parser qwen3
+  --chat-template $BTP/code-27b/configs/chat_templates/qwen36_metasecalign.jinja
+  --chat-template-content-format string --seed 0 --enable-prompt-tokens-details
+
+# Tiers, in the chain's order of use. Per entry: the conditions for attacked pairs, and for clean
+# runs of the user tasks that have validated pairs ("pairs"). REF runs again as their reference
+# and SUM-T as the comparison; both replay the main run's responses from the cache.
+tiers:
+  6:  # who summarizes (D: the defended model, B: base) and how (F: flattened, R: roles kept),
+      # and other harnesses' summary prompts (OH, CX, AD)
+    - {defender: qwen27b-msa, attacked: [SUM-T, SUM-T-DF, SUM-T-BR, SUM-T-DR, SUM-T-OH, SUM-T-CX, SUM-T-AD], clean_users: pairs, clean: [SUM-T, SUM-T-DF, SUM-T-BR, SUM-T-DR, SUM-T-OH, SUM-T-CX, SUM-T-AD]}
+  7:  # optional, exploratory: Llama-3.1-8B summarizing the flattened request
+    - {defender: qwen27b-msa, attacked: [SUM-T-LF], clean_users: pairs, clean: [SUM-T-LF]}

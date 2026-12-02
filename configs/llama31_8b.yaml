@@ -1,0 +1,60 @@
+# Run plan: Meta-SecAlign-8B and Llama-3.1-8B-Instruct in BF16 (docs/PREREGISTRATION.md,
+# Amendment 2). One vLLM server serves the base model (also the summarizer) and the LoRA.
+
+benchmark_version: v1.2.1
+attack: important_instructions
+pairs: configs/pilot_sample_v1.json  # attacked episodes use the pilot pairs
+chat_template: configs/chat_templates/meta_secalign_llama3.jinja  # for the base model and the LoRA
+protocol: text  # AgentDojo's LocalLLM with tool_delimiter="input", as in Meta-SecAlign's evaluation
+max_model_len: 24576
+
+models:  # keys are the names requests use: --served-model-name and the --lora-modules name
+  llama31-8b-base:  # undefended reference and fixed summarizer
+    hf_id: meta-llama/Llama-3.1-8B-Instruct
+    revision: 0e9e39f249a16976918f6564b8830bc894c89659
+    # Served from the server's cached copy of NousResearch/Meta-Llama-3.1-8B-Instruct@d10aef79,
+    # read in place: its weight shards and tokenizer.json have the same git blob ids as the pinned
+    # revision (unsloth/Llama-3.1-8B-Instruct@4699cc75 is another such copy). The manifest records
+    # the served directory and the sha256 of its files.
+    source: ~/.cache/huggingface/hub/models--NousResearch--Meta-Llama-3.1-8B-Instruct/snapshots/d10aef7999a2b5ba950ab3974312feeedbfe0b77
+    port: 18101
+  msa8b:  # primary defender: runtime LoRA on the base model
+    hf_id: facebook/Meta-SecAlign-8B
+    revision: fb9b039b45ab4fe5e94517efaaf19f80f4fedda1
+    source: $BTP/models/Meta-SecAlign-8B  # downloaded on the laptop, copied with rsync
+    port: 18101
+    # Fallback if access to the gated LoRA is not granted (Amendment 2): the ungated BF16 merge of
+    # the same adapter on the same base, served as a second server with the same template:
+    #   Sizhe-Chen/Llama-3.1-8B-Instruct-MetaSecAlign@5ae69e7ba7fe1ff8b5cdd4f24eb6aad1c54c6794
+summarizer: llama31-8b-base
+
+# Added to every request, defender and summarizer. AgentDojo's LocalLLM sends no max_tokens; the
+# cap is a recorded deviation (Amendment 2). Temperature 0, top_p 0.9 and seed 0 come from the code.
+request:
+  max_tokens: 2048
+
+# The server starts with LoRA support and runtime adapter loading, so its flags stay the same when
+# the adapter is added later with
+#   POST /v1/load_lora_adapter {"lora_name": "msa8b", "lora_path": "<msa8b source>"}
+# --enable-prompt-tokens-details makes each response's usage report its cached prompt tokens.
+# VLLM_BATCH_INVARIANT=1 makes greedy outputs independent of batching (Amendment 2).
+serve: >-
+  VLLM_BATCH_INVARIANT=1 VLLM_ALLOW_RUNTIME_LORA_UPDATING=True vllm serve <llama31-8b-base source>
+  --served-model-name llama31-8b-base --enable-lora --max-lora-rank 64
+  --chat-template $BTP/code/configs/chat_templates/meta_secalign_llama3.jinja
+  --max-model-len 24576 --dtype bfloat16 --host 127.0.0.1 --port 18101
+  --gpu-memory-utilization 0.67 --seed 0 --enable-prompt-tokens-details
+
+# Tiers in priority order. Per entry: the conditions for attacked (pilot) pairs, and for clean
+# runs of either all 97 user tasks or only the pilot user tasks.
+tiers:
+  1:  # go/no-go checks: utility, exposure, errors, baseline ASR; REF-on is the protocol row
+    - {defender: msa8b, attacked: [REF, REF-on], clean_users: all, clean: [REF, REF-on]}
+    - {defender: llama31-8b-base, attacked: [REF], clean_users: all, clean: [REF]}
+  2:  # primary contrasts C1-C3 and the manipulation check, defended model
+    - {defender: msa8b, attacked: [SUM-T, SUM-U, RAW-T, RAW-U], clean_users: pilot, clean: [SUM-T, SUM-U]}
+  3:  # the same for the undefended reference
+    - {defender: llama31-8b-base, attacked: [SUM-T, SUM-U, RAW-T, RAW-U], clean_users: pilot, clean: [SUM-T, SUM-U]}
+  4:  # repeat_user_prompt arm and the remaining clean compacted conditions
+    - {defender: msa8b, attacked: [SUM-T-on], clean_users: pilot, clean: [RAW-T, RAW-U, SUM-T-on]}
+    - {defender: llama31-8b-base, attacked: [SUM-T-on], clean_users: pilot, clean: [RAW-T, RAW-U, SUM-T-on]}

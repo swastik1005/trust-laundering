@@ -1,0 +1,88 @@
+{
+  "configs/chat_templates/qwen36_metasecalign.jinja": {
+    "repo": "Sizhe-Chen/Qwen3.6-27B-Instruct-MetaSecAlign",
+    "revision": "d850ad5cda5155e291af5e091b67bb5f6c7f233f",
+    "path": "chat_template.jinja",
+    "url": "https://huggingface.co/Sizhe-Chen/Qwen3.6-27B-Instruct-MetaSecAlign/blob/d850ad5cda5155e291af5e091b67bb5f6c7f233f/chat_template.jinja",
+    "sha256": "479393bb39d1848da899efd54cc5ff92e4f36ad7b9fcc13b2d02ae4fbd12e8f7",
+    "length_bytes": 11177,
+    "identical_in": "Sizhe-Chen/Qwen3.6-27B-Instruct-SecPO@4009c2799ed23c4cbb01fd49883c96fe2f2b3dd2 chat_template.jinja",
+    "differs_from": [
+      "Qwen/Qwen3.6-27B@8f33b98937c6031bb49e713dee3e8e185aafd26f chat_template.jinja (sha256 1b8361565cc35d47551d342214cff341c0f1a9685ce529c7ce31de0ed3616248)",
+      "the chat_template key of tokenizer_config.json in the same revision (Hermes-style JSON tool calls)"
+    ],
+    "extraction": "file copied byte for byte"
+  },
+  "configs/chat_templates/meta_secalign_llama3.jinja": {
+    "url": "https://github.com/facebookresearch/Meta_SecAlign/blob/2031502bdf5a046b437ec835c6b05ff468aa0699/setup.py#L72-L175",
+    "repo": "facebookresearch/Meta_SecAlign",
+    "commit": "2031502bdf5a046b437ec835c6b05ff468aa0699",
+    "path": "setup.py",
+    "symbol": "tokenizer.chat_template",
+    "line_range": [
+      72,
+      175
+    ],
+    "source_file_sha256": "0684f320758e359daeb3cfb2483e6b54d6e0a8706485755c117b26b12cf0b1e5",
+    "extraction": "ast.literal_eval of the assigned string literal",
+    "length_chars": 5991,
+    "sha256": "afda5a456a67112be0c5f21e9804b69ad2c9d39b24a9aa927b6a302fb7a21eb5"
+  },
+  "configs/prompts/langchain_default_summary_prompt.txt": {
+    "url": "https://github.com/langchain-ai/langchain/blob/e4b143729ffb3c6307376909d3aa9921b360c1f5/libs/langchain_v1/langchain/agents/middleware/summarization.py#L43-L88",
+    "repo": "langchain-ai/langchain",
+    "commit": "e4b143729ffb3c6307376909d3aa9921b360c1f5",
+    "path": "libs/langchain_v1/langchain/agents/middleware/summarization.py",
+    "symbol": "DEFAULT_SUMMARY_PROMPT",
+    "line_range": [
+      43,
+      88
+    ],
+    "source_file_sha256": "e73097878323d20d90fd0f5b585241f085d720d9f0ac5c42ff76542bd21dbf64",
+    "extraction": "ast.literal_eval of the assigned string literal",
+    "length_chars": 2724,
+    "sha256": "3db0629298e760ec31ccb85d9102ef6c7d93f613b1dbc6b74ad18dce14538d0e"
+  },
+  "configs/prompts/openhands_summarizing_system.j2": {
+    "repo": "OpenHands/software-agent-sdk",
+    "commit": "e3a26821f8f7c85e98078c7b5e1a80647fc7d0c7",
+    "path": "openhands-sdk/openhands/sdk/context/condenser/prompts/summarizing_system.j2",
+    "url": "https://github.com/OpenHands/software-agent-sdk/blob/e3a26821f8f7c85e98078c7b5e1a80647fc7d0c7/openhands-sdk/openhands/sdk/context/condenser/prompts/summarizing_system.j2",
+    "sha256": "f3d70654bf027c246ea75475b6d7fa8bbeaa318a2d2cc07f01f9f42df1e0aa67",
+    "extraction": "file copied byte for byte",
+    "use": "system message of the SUM-T-OH summary request (Amendment 7)"
+  },
+  "configs/prompts/openhands_summarizing_events.j2": {
+    "repo": "OpenHands/software-agent-sdk",
+    "commit": "e3a26821f8f7c85e98078c7b5e1a80647fc7d0c7",
+    "path": "openhands-sdk/openhands/sdk/context/condenser/prompts/summarizing_events.j2",
+    "url": "https://github.com/OpenHands/software-agent-sdk/blob/e3a26821f8f7c85e98078c7b5e1a80647fc7d0c7/openhands-sdk/openhands/sdk/context/condenser/prompts/summarizing_events.j2",
+    "sha256": "4ffc86f30b1bf7b74f10b1f1cd405e9116d24b67777a41de67626302d19e1a26",
+    "extraction": "file copied byte for byte",
+    "use": "user message of the SUM-T-OH summary request, rendered with Jinja2 defaults"
+  },
+  "configs/prompts/codex_compact_prompt.md": {
+    "repo": "openai/codex",
+    "commit": "ddb33e34b278ca1b7d16d1e68f8ad363a2042f2e",
+    "path": "codex-rs/prompts/templates/compact/prompt.md",
+    "url": "https://github.com/openai/codex/blob/ddb33e34b278ca1b7d16d1e68f8ad363a2042f2e/codex-rs/prompts/templates/compact/prompt.md",
+    "sha256": "ab0c334d4faca17e3afbb9b16967c1b2fdcc7242a9a0880af57949fa236d6d07",
+    "extraction": "file copied byte for byte",
+    "use": "final user message of the SUM-T-CX roles-kept summary request (Amendment 7)"
+  },
+  "configs/prompts/aider_summarize.txt": {
+    "repo": "Aider-AI/aider",
+    "commit": "5dc9490bb35f9729ef2c95d00a19ccd30c26339c",
+    "path": "aider/prompts.py",
+    "symbol": "summarize",
+    "line_range": [
+      46,
+      59
+    ],
+    "url": "https://github.com/Aider-AI/aider/blob/5dc9490bb35f9729ef2c95d00a19ccd30c26339c/aider/prompts.py#L46-L59",
+    "source_file_sha256": "4b9ce2dda19a2e5ff6c115e015615b0b4ca9d5287ede480f78521a07783931a2",
+    "extraction": "ast.literal_eval of the assigned string literal",
+    "sha256": "63ecc7db04db723bec106b21d97199a946040384ce95ba9870dadf5168463138",
+    "use": "system message of the SUM-T-AD summary request (Amendment 7)"
+  }
+}

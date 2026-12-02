@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trust-laundering-btp"
+version = "0.1.0"
+description = "Trust laundering of role-trained prompt-injection defenses by agent harnesses (AgentDojo)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "agentdojo==0.1.35",  # pristine PyPI wheel, identical to tag v0.1.35
+  "PyYAML>=6.0,<7",  # run plans
+  "langchain-core==1.6.9",  # W serializer: get_buffer_string(format="xml")
+  "Jinja2>=3.1,<4",  # offline rendering of the vendored chat template
+  "numpy>=2,<3",  # cluster bootstrap
+  "tokenizers>=0.20,<1",  # render-check: offline tokenization
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0,<9",
+  "ruff>=0.9,<1",
+]
+report = [
+  "matplotlib>=3.9,<4",  # scripts/report_assets.py: docs/figures
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/laundering"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+  # AgentDojo's InitQuery warns whenever repeat_user_prompt re-inserts the query, by design
+  "ignore:The query is not being added:UserWarning",
+  # deprecations raised inside AgentDojo itself (pydantic v1-style calls)
+  "ignore::DeprecationWarning:agentdojo",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint.per-file-ignores]
+# query() signatures mirror AgentDojo's BasePipelineElement.query (mutable defaults)
+"src/laundering/llm.py" = ["B006", "B008"]
+"src/laundering/compaction.py" = ["B006", "B008"]
